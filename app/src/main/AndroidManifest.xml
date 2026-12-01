@@ -29,6 +29,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".LockScreenCounterActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.MyApplication" />
+
         <service
             android:name=".TimerService"
             android:enabled="true"
@@ -47,6 +55,16 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Calculates builder upgrade times and triggers alerts when builder upgrades finish." />
+        </service>
+
+        <service
+            android:name=".CounterLockscreenService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Displays an interactive counter control on the lock screen while activated." />
         </service>
     </application>
 

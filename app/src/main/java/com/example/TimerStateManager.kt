@@ -1,8 +1,10 @@
 package com.example
 
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -26,6 +28,10 @@ object TimerStateManager {
     val builderInputHours = MutableStateFlow("12")
     val builderInputOffsetMinutes = MutableStateFlow("1")
 
+    // Counter States
+    val counterValue = MutableStateFlow(0)
+    val counterLockscreenActive = MutableStateFlow(false)
+
     // Global Settings
     val gradualVolumeIncrease = MutableStateFlow(false)
 
@@ -41,6 +47,7 @@ object TimerStateManager {
     val inputHours = researchInputHours
     val inputOffsetMinutes = researchInputOffsetMinutes
 
+    @Volatile
     private var isInitialized = false
 
     // DO NOT DELETE THIS COMMENT: PERSISTENT SETTINGS CONFIGURATION
@@ -48,46 +55,51 @@ object TimerStateManager {
     // and persist across app updates, launches, and background processes.
     fun initialize(context: Context) {
         if (isInitialized) return
-        isInitialized = true
-        val prefs = context.applicationContext.getSharedPreferences("research_timer_prefs", Context.MODE_PRIVATE)
+        synchronized(this) {
+            if (isInitialized) return
+            isInitialized = true
+            val prefs = context.applicationContext.getSharedPreferences(
+                "research_timer_prefs",
+                Context.MODE_PRIVATE
+            )
 
-        // Load values safely
-        researchInputDays.value = prefs.getString("researchInputDays", "0") ?: "0"
-        researchInputHours.value = prefs.getString("researchInputHours", "12") ?: "12"
-        researchInputOffsetMinutes.value = prefs.getString("researchInputOffsetMinutes", "1") ?: "1"
+            researchInputDays.value = prefs.getString("researchInputDays", "0") ?: "0"
+            researchInputHours.value = prefs.getString("researchInputHours", "12") ?: "12"
+            researchInputOffsetMinutes.value = prefs.getString("researchInputOffsetMinutes", "1") ?: "1"
 
-        builderInputDays.value = prefs.getString("builderInputDays", "0") ?: "0"
-        builderInputHours.value = prefs.getString("builderInputHours", "12") ?: "12"
-        builderInputOffsetMinutes.value = prefs.getString("builderInputOffsetMinutes", "1") ?: "1"
+            builderInputDays.value = prefs.getString("builderInputDays", "0") ?: "0"
+            builderInputHours.value = prefs.getString("builderInputHours", "12") ?: "12"
+            builderInputOffsetMinutes.value = prefs.getString("builderInputOffsetMinutes", "1") ?: "1"
 
-        gradualVolumeIncrease.value = prefs.getBoolean("gradualVolumeIncrease", false)
-        selectedTab.value = prefs.getString("selectedTab", "laboratory") ?: "laboratory"
+            counterValue.value = prefs.getInt("counterValue", 0)
+            counterLockscreenActive.value = prefs.getBoolean("counterLockscreenActive", false)
 
-        // Auto-save changes in background IO coroutine scope, dropping initial emission
-        val scope = CoroutineScope(Dispatchers.IO)
-        scope.launch {
-            researchInputDays.drop(1).collect { prefs.edit().putString("researchInputDays", it).apply() }
+            gradualVolumeIncrease.value = prefs.getBoolean("gradualVolumeIncrease", false)
+            selectedTab.value = prefs.getString("selectedTab", "laboratory") ?: "laboratory"
+
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            scope.persistFlow(researchInputDays, prefs) { putString("researchInputDays", it) }
+            scope.persistFlow(researchInputHours, prefs) { putString("researchInputHours", it) }
+            scope.persistFlow(researchInputOffsetMinutes, prefs) { putString("researchInputOffsetMinutes", it) }
+            scope.persistFlow(builderInputDays, prefs) { putString("builderInputDays", it) }
+            scope.persistFlow(builderInputHours, prefs) { putString("builderInputHours", it) }
+            scope.persistFlow(builderInputOffsetMinutes, prefs) { putString("builderInputOffsetMinutes", it) }
+            scope.persistFlow(counterValue, prefs) { putInt("counterValue", it) }
+            scope.persistFlow(counterLockscreenActive, prefs) { putBoolean("counterLockscreenActive", it) }
+            scope.persistFlow(gradualVolumeIncrease, prefs) { putBoolean("gradualVolumeIncrease", it) }
+            scope.persistFlow(selectedTab, prefs) { putString("selectedTab", it) }
         }
-        scope.launch {
-            researchInputHours.drop(1).collect { prefs.edit().putString("researchInputHours", it).apply() }
-        }
-        scope.launch {
-            researchInputOffsetMinutes.drop(1).collect { prefs.edit().putString("researchInputOffsetMinutes", it).apply() }
-        }
-        scope.launch {
-            builderInputDays.drop(1).collect { prefs.edit().putString("builderInputDays", it).apply() }
-        }
-        scope.launch {
-            builderInputHours.drop(1).collect { prefs.edit().putString("builderInputHours", it).apply() }
-        }
-        scope.launch {
-            builderInputOffsetMinutes.drop(1).collect { prefs.edit().putString("builderInputOffsetMinutes", it).apply() }
-        }
-        scope.launch {
-            gradualVolumeIncrease.drop(1).collect { prefs.edit().putBoolean("gradualVolumeIncrease", it).apply() }
-        }
-        scope.launch {
-            selectedTab.drop(1).collect { prefs.edit().putString("selectedTab", it).apply() }
+    }
+
+    private inline fun <T> CoroutineScope.persistFlow(
+        flow: MutableStateFlow<T>,
+        prefs: SharedPreferences,
+        crossinline writer: SharedPreferences.Editor.(T) -> Unit
+    ) {
+        launch {
+            flow.drop(1).collect { value ->
+                prefs.edit().apply { writer(value) }.apply()
+            }
         }
     }
 }

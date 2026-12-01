@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -594,7 +595,7 @@ fun ClashSwitch(
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset.dp)
+                .graphicsLayer { translationX = thumbOffset.dp.toPx() }
                 .size(22.dp)
                 .drawBehind {
                     drawRoundRect(
