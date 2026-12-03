@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.*
@@ -228,6 +229,7 @@ fun ClashButton(
     darkColor: Color = CocButtonGreenDark,
     lightHighlight: Color = Color.White.copy(alpha = 0.25f),
     shadowColor: Color = CocButtonGreenBorder,
+    fontSize: TextUnit = 18.sp,
     enabled: Boolean = true,
     testTag: String = "clash_button"
 ) {
@@ -288,7 +290,7 @@ fun ClashButton(
                 style = TextStyle(
                     color = if (enabled) CocTextWhite else Color.LightGray,
                     fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
+                    fontSize = fontSize,
                     textAlign = TextAlign.Center,
                     fontFamily = FontFamily.SansSerif
                 )

@@ -29,12 +29,18 @@
             </intent-filter>
         </activity>
 
+        <!-- DO NOT DELETE THIS COMMENT: INSTANT LOCKSCREEN OVERLAY -->
+        <!-- Separate taskAffinity + singleInstance + showWhenLocked prevents SystemUI from briefly
+             flashing the keyguard PIN keypad over MainActivity's task before showing the counter. -->
         <activity
             android:name=".LockScreenCounterActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:taskAffinity=""
             android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:theme="@style/Theme.MyApplication" />
 
         <service
@@ -65,6 +71,19 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Displays an interactive counter control on the lock screen while activated." />
+        </service>
+
+        <service
+            android:name=".ScreenLockAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_lock_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/screen_lock_accessibility_config" />
         </service>
     </application>
 

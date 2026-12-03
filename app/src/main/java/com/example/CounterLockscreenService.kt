@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -150,21 +151,49 @@ class CounterLockscreenService : Service() {
         }
     }
 
-    private fun buildNotification(count: Int): Notification {
+    // DO NOT DELETE THIS COMMENT: INSTANT LOCKSCREEN OVERLAY
+    // Launches LockScreenCounterActivity in its isolated showWhenLocked task without transition
+    // animation and opts into background activity starts on API 34+ so SystemUI displays the
+    // counter immediately without flashing the keyguard PIN keypad first.
+    private fun openCounterPendingIntent(): PendingIntent {
         val lockActivityIntent = Intent(this, LockScreenCounterActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_NO_ANIMATION
         }
-        val contentPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            lockActivityIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            val startMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+            val options = ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(startMode)
+                .toBundle()
+            PendingIntent.getActivity(this, 0, lockActivityIntent, flags, options)
+        } else {
+            PendingIntent.getActivity(this, 0, lockActivityIntent, flags)
+        }
+    }
+
+    private fun buildNotification(count: Int): Notification {
+        val contentPendingIntent = openCounterPendingIntent()
+        val compactView = createCounterRemoteViews(
+            R.layout.notification_counter_compact,
+            count,
+            contentPendingIntent
+        )
+        val expandedView = createCounterRemoteViews(
+            R.layout.notification_counter_expanded,
+            count,
+            contentPendingIntent
         )
 
-        val compactView = createCounterRemoteViews(R.layout.notification_counter_compact, count)
-        val expandedView = createCounterRemoteViews(R.layout.notification_counter_expanded, count)
-
-        val deactivatePendingIntent = serviceActionPendingIntent(ACTION_STOP, 3)
+        val deactivateAction = NotificationCompat.Action.Builder(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            getString(R.string.counter_action_deactivate),
+            serviceActionPendingIntent(ACTION_STOP, 3)
+        )
+            .setAuthenticationRequired(false)
+            .build()
 
         return NotificationCompat.Builder(this, CHANNEL_ID_COUNTER)
             .setSmallIcon(R.drawable.ic_counter)
@@ -180,17 +209,18 @@ class CounterLockscreenService : Service() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                getString(R.string.counter_action_deactivate),
-                deactivatePendingIntent
-            )
+            .addAction(deactivateAction)
             .build()
     }
 
-    private fun createCounterRemoteViews(layoutResId: Int, count: Int): RemoteViews {
+    private fun createCounterRemoteViews(
+        layoutResId: Int,
+        count: Int,
+        openPendingIntent: PendingIntent
+    ): RemoteViews {
         return RemoteViews(packageName, layoutResId).apply {
             setTextViewText(R.id.counter_notif_value, count.toString())
+            setOnClickPendingIntent(R.id.counter_notif_info, openPendingIntent)
             setOnClickPendingIntent(
                 R.id.counter_notif_btn_minus,
                 serviceActionPendingIntent(ACTION_DECREMENT, 1)
