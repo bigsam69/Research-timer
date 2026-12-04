@@ -25,8 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -51,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,41 +64,53 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.*
 
 @Composable
+fun ClashSectionHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = CocTextGrey,
+    fontWeight: FontWeight = FontWeight.Bold
+) {
+    Text(
+        text = text,
+        style = TextStyle(
+            color = color,
+            fontWeight = fontWeight,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
+            textAlign = TextAlign.Center
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+    )
+}
+
+@Composable
 fun ClashCard(
     modifier: Modifier = Modifier,
     isWood: Boolean = false,
-    content: @Composable ColumnScopeImpl.() -> Unit
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    // If wood, uses wood gradient, else uses CocStoneCard (#2a3c50) with outer slate border (#3e566d)
     val containerShape = RoundedCornerShape(16.dp)
-    
+
     Box(
         modifier = modifier
             .drawBehind {
-                // Drop shadow
+                val radius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
                 drawRoundRect(
                     color = Color.Black.copy(alpha = 0.35f),
                     topLeft = Offset(0f, 10f),
                     size = size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                    cornerRadius = radius
                 )
             }
             .border(4.dp, if (isWood) CocBorder else CocStoneCardBorder, containerShape)
             .background(if (isWood) CocWoodCard else CocStoneCard, containerShape)
             .padding(16.dp)
     ) {
-        val scope = ColumnScopeImpl()
-        Column(modifier = Modifier.fillMaxWidth()) {
-            scope.content()
-        }
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
 }
-
-interface ColumnScope {
-    // Empty scope marker
-}
-
-class ColumnScopeImpl : ColumnScope
 
 @Composable
 fun MagicScrollCard(
@@ -248,35 +257,33 @@ fun ClashButton(
             .drawBehind {
                 val shadowOffset = 6.dp.toPx()
                 val topPlateOffset = 2.dp.toPx()
-                
-                // 3D shadow depth at the bottom
+                val radius = CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                val fgSize = Size(size.width, size.height - 4f)
+
                 drawRoundRect(
                     color = shadowColor,
                     topLeft = Offset(0f, shadowOffset),
                     size = size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                    cornerRadius = radius
                 )
-                // Middle dark layer
                 drawRoundRect(
                     color = darkColor,
                     topLeft = Offset(0f, topPlateOffset),
                     size = size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                    cornerRadius = radius
                 )
-                // Active foreground plate
                 drawRoundRect(
                     color = if (enabled) color else Color.Gray,
-                    topLeft = Offset(0f, 0f),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - 4f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                    topLeft = Offset.Zero,
+                    size = fgSize,
+                    cornerRadius = radius
                 )
-                // Horizontal glare light bar
                 if (enabled) {
                     drawRoundRect(
                         color = lightHighlight,
-                        topLeft = Offset(0f, 0f),
-                        size = androidx.compose.ui.geometry.Size(size.width, (size.height - 4f) * 0.35f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx())
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, fgSize.height * 0.35f),
+                        cornerRadius = radius
                     )
                 }
             }
@@ -340,26 +347,24 @@ fun ClashAdjusterButton(
                 }
             }
             .drawBehind {
-                // 3D shadow edge
+                val radius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
                 drawRoundRect(
                     color = CocBorder,
                     topLeft = Offset(0f, 6f),
                     size = size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                    cornerRadius = radius
                 )
-                // Base
                 drawRoundRect(
                     color = CocGoldDark,
                     topLeft = Offset(0f, 3f),
                     size = size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                    cornerRadius = radius
                 )
-                // Main top face
                 drawRoundRect(
                     color = CocGold,
-                    topLeft = Offset(0f, 0f),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - 3f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                    topLeft = Offset.Zero,
+                    size = Size(size.width, size.height - 3f),
+                    cornerRadius = radius
                 )
             }
             .border(2.5.dp, CocBorder, RoundedCornerShape(8.dp)),
@@ -600,23 +605,24 @@ fun ClashSwitch(
                 .graphicsLayer { translationX = thumbOffset.dp.toPx() }
                 .size(22.dp)
                 .drawBehind {
+                    val radius = CornerRadius(11.dp.toPx(), 11.dp.toPx())
                     drawRoundRect(
                         color = CocBorder,
                         topLeft = Offset(0f, 3f),
                         size = size,
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx(), 11.dp.toPx())
+                        cornerRadius = radius
                     )
                     drawRoundRect(
                         color = CocGoldDark,
                         topLeft = Offset(0f, 1.5f),
                         size = size,
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx(), 11.dp.toPx())
+                        cornerRadius = radius
                     )
                     drawRoundRect(
                         color = CocGold,
-                        topLeft = Offset(0f, 0f),
-                        size = androidx.compose.ui.geometry.Size(size.width, size.height - 1.5f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx(), 11.dp.toPx())
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, size.height - 1.5f),
+                        cornerRadius = radius
                     )
                 }
                 .border(1.5.dp, CocBorder, RoundedCornerShape(11.dp))

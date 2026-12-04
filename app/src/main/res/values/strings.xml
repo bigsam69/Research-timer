@@ -14,10 +14,7 @@
     <string name="counter_notif_channel_name">Lock Screen Counter</string>
     <string name="counter_notif_channel_desc">Shows an interactive + and - counter on the lock screen.</string>
     <string name="counter_action_deactivate">DEACTIVATE</string>
-    <string name="counter_action_open_app">OPEN APP</string>
-    <string name="counter_action_close">CLOSE</string>
     <string name="counter_action_lock_screen">LOCK &amp; SCREEN OFF</string>
-    <string name="counter_action_screen_off">SCREEN OFF</string>
     <string name="counter_permission_needed">Notification permission is required to show the counter on your lock screen.</string>
     <string name="accessibility_lock_service_label">Research timer Screen Lock</string>
     <string name="accessibility_lock_service_desc">Allows the Lock &amp; Screen Off button in the Counter tab to lock your phone and turn off the screen.</string>

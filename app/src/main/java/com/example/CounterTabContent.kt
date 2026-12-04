@@ -122,19 +122,7 @@ fun CounterTabContent(
             modifier = Modifier.fillMaxWidth(),
             isWood = false
         ) {
-            Text(
-                text = stringResource(R.string.counter_lockscreen_mode),
-                style = TextStyle(
-                    color = CocTextGrey,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.5.sp,
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-            )
+            ClashSectionHeader(text = stringResource(R.string.counter_lockscreen_mode))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -225,7 +213,7 @@ fun CounterTabContent(
 }
 
 @Composable
-fun CounterPadCard(
+private fun CounterPadCard(
     title: String,
     decrementTag: String,
     incrementTag: String,
@@ -237,18 +225,11 @@ fun CounterPadCard(
         modifier = modifier.fillMaxWidth(),
         isWood = false
     ) {
-        Text(
+        ClashSectionHeader(
             text = title,
-            style = TextStyle(
-                color = titleColor,
-                fontWeight = FontWeight.Black,
-                fontSize = 11.sp,
-                letterSpacing = 1.5.sp,
-                textAlign = TextAlign.Center
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 14.dp)
+            color = titleColor,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.padding(bottom = 2.dp)
         )
 
         CounterDisplayBox(modifier = Modifier.fillMaxWidth())
@@ -305,7 +286,7 @@ fun CounterDisplayBox(modifier: Modifier = Modifier) {
     }
 }
 
-fun triggerLockAndScreenOff(
+private fun triggerLockAndScreenOff(
     context: Context,
     onNeedsAccessibility: () -> Unit
 ): Boolean {
@@ -325,7 +306,7 @@ fun triggerLockAndScreenOff(
 }
 
 @Composable
-fun AccessibilitySetupDialog(
+private fun AccessibilitySetupDialog(
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit
 ) {

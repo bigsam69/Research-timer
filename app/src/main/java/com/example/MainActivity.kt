@@ -531,18 +531,9 @@ fun SettingsScreenContent() {
             modifier = Modifier.fillMaxWidth(),
             isWood = false
         ) {
-            Text(
+            ClashSectionHeader(
                 text = "ALARM OPTION",
-                style = TextStyle(
-                    color = CocTextGrey,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.5.sp,
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 4.dp)
             )
 
             Row(

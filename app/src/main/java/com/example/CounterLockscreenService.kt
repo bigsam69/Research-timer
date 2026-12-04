@@ -1,6 +1,5 @@
 package com.example
 
-import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -26,6 +25,28 @@ class CounterLockscreenService : Service() {
     private var observerJob: Job? = null
     private var isForegroundStarted = false
     private var lastRenderedCount: Int? = null
+
+    private val notificationManager by lazy {
+        getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    }
+
+    private val decrementPendingIntent: PendingIntent by lazy {
+        serviceActionPendingIntent(ACTION_DECREMENT, 1)
+    }
+
+    private val incrementPendingIntent: PendingIntent by lazy {
+        serviceActionPendingIntent(ACTION_INCREMENT, 2)
+    }
+
+    private val deactivateAction: NotificationCompat.Action by lazy {
+        NotificationCompat.Action.Builder(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            getString(R.string.counter_action_deactivate),
+            serviceActionPendingIntent(ACTION_STOP, 3)
+        )
+            .setAuthenticationRequired(false)
+            .build()
+    }
 
     companion object {
         const val CHANNEL_ID_COUNTER = "CounterLockscreenChannel"
@@ -126,8 +147,7 @@ class CounterLockscreenService : Service() {
             @Suppress("DEPRECATION")
             stopForeground(true)
         }
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.cancel(NOTIFICATION_ID)
+        notificationManager.cancel(NOTIFICATION_ID)
     }
 
     private fun createNotificationChannel() {
@@ -146,54 +166,13 @@ class CounterLockscreenService : Service() {
                 setSound(null, null)
                 setShowBadge(false)
             }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
-        }
-    }
-
-    // DO NOT DELETE THIS COMMENT: INSTANT LOCKSCREEN OVERLAY
-    // Launches LockScreenCounterActivity in its isolated showWhenLocked task without transition
-    // animation and opts into background activity starts on API 34+ so SystemUI displays the
-    // counter immediately without flashing the keyguard PIN keypad first.
-    private fun openCounterPendingIntent(): PendingIntent {
-        val lockActivityIntent = Intent(this, LockScreenCounterActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_NO_ANIMATION
-        }
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            @Suppress("DEPRECATION")
-            val startMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-            val options = ActivityOptions.makeBasic()
-                .setPendingIntentBackgroundActivityStartMode(startMode)
-                .toBundle()
-            PendingIntent.getActivity(this, 0, lockActivityIntent, flags, options)
-        } else {
-            PendingIntent.getActivity(this, 0, lockActivityIntent, flags)
+            notificationManager.createNotificationChannel(channel)
         }
     }
 
     private fun buildNotification(count: Int): Notification {
-        val contentPendingIntent = openCounterPendingIntent()
-        val compactView = createCounterRemoteViews(
-            R.layout.notification_counter_compact,
-            count,
-            contentPendingIntent
-        )
-        val expandedView = createCounterRemoteViews(
-            R.layout.notification_counter_expanded,
-            count,
-            contentPendingIntent
-        )
-
-        val deactivateAction = NotificationCompat.Action.Builder(
-            android.R.drawable.ic_menu_close_clear_cancel,
-            getString(R.string.counter_action_deactivate),
-            serviceActionPendingIntent(ACTION_STOP, 3)
-        )
-            .setAuthenticationRequired(false)
-            .build()
+        val compactView = createCounterRemoteViews(R.layout.notification_counter_compact, count)
+        val expandedView = createCounterRemoteViews(R.layout.notification_counter_expanded, count)
 
         return NotificationCompat.Builder(this, CHANNEL_ID_COUNTER)
             .setSmallIcon(R.drawable.ic_counter)
@@ -202,7 +181,6 @@ class CounterLockscreenService : Service() {
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(compactView)
             .setCustomBigContentView(expandedView)
-            .setContentIntent(contentPendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -213,22 +191,11 @@ class CounterLockscreenService : Service() {
             .build()
     }
 
-    private fun createCounterRemoteViews(
-        layoutResId: Int,
-        count: Int,
-        openPendingIntent: PendingIntent
-    ): RemoteViews {
+    private fun createCounterRemoteViews(layoutResId: Int, count: Int): RemoteViews {
         return RemoteViews(packageName, layoutResId).apply {
             setTextViewText(R.id.counter_notif_value, count.toString())
-            setOnClickPendingIntent(R.id.counter_notif_info, openPendingIntent)
-            setOnClickPendingIntent(
-                R.id.counter_notif_btn_minus,
-                serviceActionPendingIntent(ACTION_DECREMENT, 1)
-            )
-            setOnClickPendingIntent(
-                R.id.counter_notif_btn_plus,
-                serviceActionPendingIntent(ACTION_INCREMENT, 2)
-            )
+            setOnClickPendingIntent(R.id.counter_notif_btn_minus, decrementPendingIntent)
+            setOnClickPendingIntent(R.id.counter_notif_btn_plus, incrementPendingIntent)
         }
     }
 
@@ -247,8 +214,7 @@ class CounterLockscreenService : Service() {
     private fun updateNotification(count: Int) {
         if (lastRenderedCount == count) return
         lastRenderedCount = count
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, buildNotification(count))
+        notificationManager.notify(NOTIFICATION_ID, buildNotification(count))
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

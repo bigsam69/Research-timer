@@ -27,7 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -217,19 +217,7 @@ private fun BoostTimerTabContent(
         ActiveTimerSection(spec = spec, context = context, isVisible = isVisible)
 
         ClashCard(modifier = Modifier.fillMaxWidth(), isWood = false) {
-            Text(
-                text = spec.durationCardTitle,
-                style = TextStyle(
-                    color = CocTextGrey,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.5.sp,
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-            )
+            ClashSectionHeader(text = spec.durationCardTitle)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -271,19 +259,7 @@ private fun BoostTimerTabContent(
         }
 
         ClashCard(modifier = Modifier.fillMaxWidth(), isWood = false) {
-            Text(
-                text = "ALARM OFFSET MINUTES",
-                style = TextStyle(
-                    color = CocTextGrey,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.5.sp,
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-            )
+            ClashSectionHeader(text = "ALARM OFFSET MINUTES")
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -568,18 +544,20 @@ private fun ActiveTimerPanel(
     }
 }
 
+private val HammerTransformOrigin = TransformOrigin(0.3f, 0.7f)
+
 @Composable
 fun BuilderHammerAnimation(isRunning: Boolean) {
-    var hammerRotation by remember { mutableFloatStateOf(0f) }
+    val hammerRotation = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(isRunning) {
         if (!isRunning) {
-            hammerRotation = 0f
+            hammerRotation.floatValue = 0f
             return@LaunchedEffect
         }
         var goingDown = true
         while (true) {
-            hammerRotation = if (goingDown) -35f else 0f
+            hammerRotation.floatValue = if (goingDown) -35f else 0f
             goingDown = !goingDown
             delay(400)
         }
@@ -594,10 +572,10 @@ fun BuilderHammerAnimation(isRunning: Boolean) {
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier.graphicsLayer(
-                rotationZ = hammerRotation,
-                transformOrigin = TransformOrigin(0.3f, 0.7f)
-            ),
+            modifier = Modifier.graphicsLayer {
+                rotationZ = hammerRotation.floatValue
+                transformOrigin = HammerTransformOrigin
+            },
             contentAlignment = Alignment.Center
         ) {
             Text(text = "🔨", fontSize = 36.sp)
@@ -607,16 +585,16 @@ fun BuilderHammerAnimation(isRunning: Boolean) {
 
 @Composable
 fun PulsingIndicator(isAlarmActive: Boolean, modifier: Modifier = Modifier) {
-    var pulseAlpha by remember { mutableFloatStateOf(0.3f) }
+    val pulseAlpha = remember { mutableFloatStateOf(0.3f) }
 
     LaunchedEffect(isAlarmActive) {
         if (!isAlarmActive) {
-            pulseAlpha = 1.0f
+            pulseAlpha.floatValue = 1.0f
             return@LaunchedEffect
         }
         var rising = true
         while (true) {
-            pulseAlpha = if (rising) 1.0f else 0.3f
+            pulseAlpha.floatValue = if (rising) 1.0f else 0.3f
             rising = !rising
             delay(800)
         }
@@ -628,7 +606,7 @@ fun PulsingIndicator(isAlarmActive: Boolean, modifier: Modifier = Modifier) {
             .drawBehind {
                 drawCircle(
                     color = (if (isAlarmActive) Color.Red else Color(0xFF60A5FA)).copy(
-                        alpha = pulseAlpha
+                        alpha = pulseAlpha.floatValue
                     )
                 )
             }
@@ -639,12 +617,13 @@ fun PulsingIndicator(isAlarmActive: Boolean, modifier: Modifier = Modifier) {
 fun ElixirBubblesAnimation(isRunning: Boolean) {
     val circlePath = remember { Path() }
     val wavePath = remember { Path() }
-    var waveShift by remember { mutableFloatStateOf(0f) }
+    val waveShift = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(isRunning) {
         if (!isRunning) return@LaunchedEffect
+        val twoPi = (2.0 * Math.PI).toFloat()
         while (true) {
-            waveShift = ((waveShift + 0.08f) % (2 * Math.PI)).toFloat()
+            waveShift.floatValue = (waveShift.floatValue + 0.08f) % twoPi
             delay(40)
         }
     }
@@ -661,14 +640,16 @@ fun ElixirBubblesAnimation(isRunning: Boolean) {
 
         clipPath(circlePath) {
             val fluidHeight = size.height * 0.7f
+            val wave = waveShift.floatValue
             wavePath.reset()
             wavePath.moveTo(0f, size.height)
             wavePath.lineTo(0f, size.height - fluidHeight)
 
             val steps = 12
+            val twoPi = (2.0 * Math.PI).toFloat()
             for (i in 0..steps) {
                 val x = (i.toFloat() / steps) * size.width
-                val angle = (i.toFloat() / steps) * 2 * Math.PI.toFloat() + waveShift
+                val angle = (i.toFloat() / steps) * twoPi + wave
                 val y = size.height - fluidHeight + (kotlin.math.sin(angle.toDouble()).toFloat() * 5f)
                 wavePath.lineTo(x, y)
             }
@@ -678,7 +659,6 @@ fun ElixirBubblesAnimation(isRunning: Boolean) {
             drawPath(wavePath, color = CocElixir)
 
             if (isRunning) {
-                val wave = waveShift
                 val scale1 = 0.5f + ((((1.5f + wave) % 1f)) * 0.7f)
                 drawCircle(
                     color = CocElixirLight,
